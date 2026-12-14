@@ -1,8 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import logo from '../assets/sp_logo.png';
-import { supabase } from "../supabaseClient";
-import jsPDF from "jspdf";
 import { useLocation } from "react-router-dom";
 
 // 👉 Produkt-Screens 
@@ -16,59 +14,9 @@ import office from "../assets/screens/SchichtPilotimBuero.png";
 import bgVideo from "../assets/Background_720x1280.mp4";
 import bgPoster from "../assets/Background_720x1280_poster.jpg";
 
-const erstellePDF = () => {
-  const doc = new jsPDF();
-
-  doc.setFontSize(16);
-  doc.text("Zugangsdaten – SchichtPilot Demo", 20, 20);
-
-  doc.setFontSize(12);
-  doc.text("Nutze einen der folgenden Accounts, um die Demo zu testen:", 20, 30);
-
-  const zeilen = [
-    "Employee (nur Ansicht; Mitarbeiter)",
-    "Name: Noah Bergmann",
-    "E-Mail: Noah@bluewing.com",
-    "Passwort: noah",
-    "",
-    "Team Leader (Teamleitung; Schichtmeister)",
-    "Name: Elena Petrova",
-    "E-Mail: elena@bluewing.com",
-    "Passwort: elena",
-    "",
-    "Planner (Betriebsmeister; Planner)",
-    "Name: Martin Ortmann",
-    "E-Mail: martin@bluewing.com",
-    "Passwort: martin",
-    "",
-    "Kurzanleitung:",
-    "1. Einloggen mit einem der Test-Accounts",
-    "2. Rollen durchtesten",
-    "3. SchichtPilot erleben – mobil & am PC",
-  ];
-
-  zeilen.forEach((zeile, i) => {
-    doc.text(zeile, 20, 40 + i * 8);
-  });
-
-  doc.save("schichtpilot_zugangsdaten.pdf");
-};
-
 const Home = () => {
-  const [modalOpen, setModalOpen] = useState(false);
-  const [success, setSuccess] = useState(false);
-  const [isSending, setIsSending] = useState(false);
-  const [errorMsg, setErrorMsg] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
-
-  const [formData, setFormData] = useState({
-    name: "",
-    firma: "",
-    funktion: "",
-    email: "",
-    website: "", // Honeypot (bot-falle)
-  });
 
   const location = useLocation();
   const params = new URLSearchParams(location.search);
@@ -117,12 +65,11 @@ useEffect(() => {
     document.removeEventListener("mousedown", handleClickOutside);
   };
 }, [menuOpen]);
-  // ESC schließt Modal/Lightbox, Pfeiltasten für Lightbox
+  // ESC schließt Lightbox, Pfeiltasten für Lightbox
   useEffect(() => {
     const onKey = (e) => {
       if (e.key === "Escape") {
         if (lightboxOpen) setLightboxIndex(null);
-        else if (modalOpen) closeModal();
       }
       if (lightboxOpen && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
         e.preventDefault();
@@ -133,7 +80,7 @@ useEffect(() => {
         }
       }
     };
-    if (modalOpen || lightboxOpen) {
+    if (lightboxOpen) {
       window.addEventListener("keydown", onKey);
       document.body.style.overflow = "hidden";
     }
@@ -141,61 +88,7 @@ useEffect(() => {
       window.removeEventListener("keydown", onKey);
       document.body.style.overflow = "";
     };
-  }, [modalOpen, lightboxOpen, screens.length]);
-
-  const openModal = () => {
-    setSuccess(false);
-    setErrorMsg("");
-    setModalOpen(true);
-  };
-
-  const closeModal = () => {
-    setModalOpen(false);
-    setSuccess(false);
-    setIsSending(false);
-    setErrorMsg("");
-    setFormData({ name: "", firma: "", funktion: "", email: "", website: "" });
-  };
-
-  const handleChange = (e) => {
-    setFormData((s) => ({ ...s, [e.target.name]: e.target.value }));
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setIsSending(true);
-    setErrorMsg("");
-    setSuccess(false);
-
-    // Honeypot: wenn Bots das Feld füllen, stoppen
-    if (formData.website) {
-      setIsSending(false);
-      return;
-    }
-
-    try {
-      const { error } = await supabase
-        .from("db_testzugang")
-        .insert([
-          {
-            name: formData.name,
-            firma: formData.firma,
-            funktion: formData.funktion,
-            mail: formData.email,
-          },
-        ]);
-
-      if (error) throw error;
-
-      setSuccess(true);
-      setFormData({ name: "", firma: "", funktion: "", email: "", website: "" });
-    } catch (err) {
-      console.error("DB-Insert Fehler:", err);
-      setErrorMsg("Speichern fehlgeschlagen. Bitte später erneut versuchen.");
-    } finally {
-      setIsSending(false);
-    }
-  };
+  }, [lightboxOpen, screens.length]);
 
   return (
     <div className="min-h-screen text-white flex flex-col items-center relative overflow-hidden bg-gray-900 z-10">
@@ -227,11 +120,6 @@ useEffect(() => {
         <div className="absolute inset-0 bg-black/60" />
         <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-black/60" />
       </div>
-
-      {/* Blur-Effekt wenn Modal offen */}
-      {modalOpen && (
-        <div className="absolute inset-0 bg-black bg-opacity-40 backdrop-blur-sm z-40"></div>
-      )}
 
       {/* Header mit Headline in der Mitte */}
       <header className="w-full px-6 py-4 border-b border-gray-700/70 z-30 backdrop-blur-sm bg-black/20">
@@ -310,18 +198,10 @@ useEffect(() => {
 
       {/* Hero (ohne H1, weil im Header) */}
       <section className="mt-6 text-center px-6 max-w-3xl z-20">
-        <p className="text-lg text-gray-200 mb-6">
+        <p className="text-lg text-gray-200">
           Plane smarter. Arbeite flexibler. Zugriff für dein ganzes Team egal
           ob Büro oder Mobilgerät.
         </p>
-        <div className="flex items-center justify-center gap-3 flex-wrap">
-          <button
-            onClick={openModal}
-            className="bg-blue-500 hover:bg-blue-600 px-6 py-3 rounded-2xl text-white font-semibold text-lg"
-          >
-            Unverbindlicher Testzugang
-          </button>
-        </div>
       </section>
 
       {/* Vorteile */}
@@ -452,7 +332,7 @@ useEffect(() => {
       </section>
 
       <p className="mt-6 text-gray-200/80 z-20">
-        Du willst SchichtPilot in deinem Betrieb testen?{" "}
+        Du möchtest SchichtPilot kennenlernen?{" "}
         <a
           href="mailto:info@schichtpilot.com"
           className="underline text-blue-300 hover:text-blue-200"
@@ -479,178 +359,6 @@ useEffect(() => {
         </Link>{" "}
         · <span className="text-gray-200/50">Version {__APP_VERSION__}</span>
       </footer>
-
-      {/* Modal */}
-      {modalOpen && (
-        <div className="fixed inset-0 z-50 flex justify-center items-center p-4">
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="testzugang-title"
-            className="bg-gray-800 rounded-2xl p-8 shadow-lg w-full max-w-xl relative"
-          >
-            <h2 id="testzugang-title" className="text-2xl font-bold mb-2 text-center">
-              {success ? "Testzugang beantragt" : "Testzugang"}
-            </h2>
-
-            {success ? (
-              <div className="flex flex-col gap-4 text-sm text-left">
-                <p className="text-green-400 text-center font-semibold">
-                  ✅ Danke! Deine Daten wurden gespeichert.
-                </p>
-                <p className="text-gray-300 text-center">
-                  Nutze einen der folgenden Test-Accounts, um SchichtPilot kennenzulernen:
-                </p>
-
-                <div className="bg-gray-700 rounded-xl p-4 space-y-3 shadow-xl">
-                  <div>
-                    <strong>👤 Employee – Mitarbeiter (nur Ansicht):</strong><br />
-                    Name: Noah Bergmann<br />
-                    E-Mail: <span className="text-yellow-300">noah@bluewing.com</span><br />
-                    Passwort: <span className="text-yellow-300">noah</span>
-                  </div>
-                  <div>
-                    <strong>👤 Team Leader – Teamleitung:</strong><br />
-                    Name: Elena Petrova<br />
-                    E-Mail: <span className="text-yellow-300">elena@bluewing.com</span><br />
-                    Passwort: <span className="text-yellow-300">elena</span>
-                  </div>
-                  <div>
-                    <strong>👤 Planner – Betriebsmeister:</strong><br />
-                    Name: Martin Ortmann<br />
-                    E-Mail: <span className="text-yellow-300">martin@bluewing.com</span><br />
-                    Passwort: <span className="text-yellow-300">martin</span>
-                  </div>
-                </div>
-
-                <div className="bg-gray-800 rounded-xl px-4 mt-1 text-gray-300 space-y-2">
-                  <p className="font-semibold text-white text-center">Kurzanleitung</p>
-                  <ul className="list-disc list-inside space-y-1">
-                    <li>Logge dich mit einem der Test-Accounts ein.</li>
-                    <li>Wechsle die Rollen, um die Funktionen zu entdecken.</li>
-                    <li>Erlebe, wie einfach SchichtPilot die Planung macht – mobil & am PC.</li>
-                  </ul>
-                </div>
-
-                <button
-                  onClick={erstellePDF}
-                  className="bg-green-600 hover:bg-green-700 px-4 py-2 rounded text-white font-semibold"
-                >
-                  📄 Zugangsdaten herunterladen
-                </button>
-
-                <Link
-                  to="/login"
-                  className="bg-blue-500 hover:bg-blue-600 px-4 py-2 rounded text-white font-semibold text-center"
-                >
-                  Jetzt einloggen
-                </Link>
-
-                <button
-                  onClick={closeModal}
-                  className="bg-gray-600 hover:bg-gray-500 px-4 py-2 rounded text-white"
-                >
-                  Schließen
-                </button>
-              </div>
-            ) : (
-              <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-                {/* Labels für Barrierefreiheit */}
-                <div className="text-left">
-                  <label htmlFor="name" className="block text-sm mb-1">Dein Name</label>
-                  <input
-                    id="name"
-                    type="text"
-                    name="name"
-                    placeholder="Max Mustermann"
-                    value={formData.name}
-                    onChange={handleChange}
-                    className="w-full p-2 rounded bg-gray-700 text-white"
-                    required
-                  />
-                </div>
-
-                <div className="text-left">
-                  <label htmlFor="firma" className="block text-sm mb-1">Firma</label>
-                  <input
-                    id="firma"
-                    type="text"
-                    name="firma"
-                    placeholder="Firma GmbH"
-                    value={formData.firma}
-                    onChange={handleChange}
-                    className="w-full p-2 rounded bg-gray-700 text-white"
-                    required
-                  />
-                </div>
-
-                <div className="text-left">
-                  <label htmlFor="funktion" className="block text-sm mb-1">Funktion / Position</label>
-                  <input
-                    id="funktion"
-                    type="text"
-                    name="funktion"
-                    placeholder="Schichtplaner / Teamleitung"
-                    value={formData.funktion}
-                    onChange={handleChange}
-                    className="w-full p-2 rounded bg-gray-700 text-white"
-                    required
-                  />
-                </div>
-
-                <div className="text-left">
-                  <label htmlFor="email" className="block text-sm mb-1">E-Mail-Adresse</label>
-                  <input
-                    id="email"
-                    type="email"
-                    name="email"
-                    placeholder="name@firma.de"
-                    value={formData.email}
-                    onChange={handleChange}
-                    className="w-full p-2 rounded bg-gray-700 text-white"
-                    required
-                  />
-                </div>
-
-                {/* Honeypot (unsichtbar für Nutzer) */}
-                <input
-                  type="text"
-                  name="website"
-                  value={formData.website}
-                  onChange={handleChange}
-                  className="hidden"
-                  tabIndex="-1"
-                  autoComplete="off"
-                />
-
-                {errorMsg && (
-                  <p className="text-red-400 text-sm text-center">{errorMsg}</p>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={isSending}
-                  className="bg-blue-500 hover:bg-blue-600 px-4 py-2 rounded text-white font-semibold disabled:opacity-60"
-                >
-                  {isSending ? "Sende..." : "Absenden & Demo starten"}
-                </button>
-                <button
-                  type="button"
-                  onClick={closeModal}
-                  className="bg-gray-600 hover:bg-gray-500 px-4 py-2 rounded text-white"
-                >
-                  Abbrechen
-                </button>
-
-                <p className="text-xs text-gray-400 text-center mt-2">
-                  Hinweis: Deine Daten werden automatisch{" "}
-                  <strong>6 Monate nach Registrierung</strong> gelöscht, falls du dich nicht weiter bei uns meldest oder aktiv wirst.
-                </p>
-              </form>
-            )}
-          </div>
-        </div>
-      )}
 
       {/* Lightbox */}
       {lightboxOpen && (
